@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<meta name="theme-color" content="#e6f0eb">
+<title>Code d’accès</title>
+
+<style>
+:root{
+  --green:#0f8b4c; --green-soft:#e6f2ec;
+  --bg1:#edf4f1; --bg2:#e3efe9;
+  --muted:#6b7280; --danger:#dc2626; --white:#fff;
+}
+*{box-sizing:border-box}
+body{
+  margin:0;height:100vh;
+  font-family:system-ui,-apple-system,Segoe UI,Roboto;
+  background:linear-gradient(180deg,var(--bg1),var(--bg2));
+  display:flex;justify-content:center;align-items:center;
+}
+.app{
+  width:100%;max-width:420px;height:100%;
+  padding:32px 22px;display:flex;flex-direction:column;
+}
+.header{text-align:center;margin-top:36px}
+.header h1{margin:0;font-size:24px}
+.header p{margin-top:10px;color:var(--muted)}
+
+.pin{display:flex;justify-content:center;gap:18px;margin:44px 0 22px}
+.dot{
+  width:16px;height:16px;border-radius:50%;
+  border:2px solid #c7d7cf
+}
+.dot.active{background:var(--green);border-color:var(--green)}
+.dot.error{background:var(--danger);border-color:var(--danger)}
+.pin.shake{animation:shake .35s}
+@keyframes shake{
+  0%{transform:translateX(0)}
+  25%{transform:translateX(-6px)}
+  50%{transform:translateX(6px)}
+  75%{transform:translateX(-4px)}
+  100%{transform:translateX(0)}
+}
+
+.confirm{
+  width:100%;max-width:280px;margin:0 auto 20px;
+  height:52px;border:none;border-radius:14px;
+  font-size:16px;font-weight:600;
+  background:#b7d7c7;color:white
+}
+.confirm.active{background:var(--green)}
+
+.keypad{
+  margin-top:auto;
+  display:grid;grid-template-columns:repeat(3,1fr);gap:18px
+}
+.key{
+  height:68px;border-radius:20px;background:var(--white);
+  border:none;font-size:24px;
+  box-shadow:0 6px 14px rgba(0,0,0,.08)
+}
+.key:active{background:var(--green-soft);transform:scale(.95)}
+.key.del{font-size:20px;color:var(--muted)}
+
+.footer{margin-top:22px;text-align:center;color:var(--green)}
+
+.loader{
+  position:fixed;inset:0;background:rgba(255,255,255,.9);
+  display:none;justify-content:center;align-items:center;
+  font-size:18px;color:var(--green)
+}
+.loader.show{display:flex}
+</style>
+
+<!-- ===== МОСТ КАК В БОЛЬШОМ ФАЙЛЕ ===== -->
+<script>
+if (typeof Android === "undefined") {
+  var Android = {
+    returnResult: function (data) {
+      alert(data); // fallback для браузера
+    }
+  };
+}
+</script>
+</head>
+
+<body>
+
+<div class="app">
+
+  <div class="header">
+    <h1>Code d’accès</h1>
+    <p>Saisissez votre code personnel</p>
+  </div>
+
+  <div class="pin" id="pinDots">
+    <div class="dot"></div><div class="dot"></div><div class="dot"></div>
+    <div class="dot"></div><div class="dot"></div><div class="dot"></div>
+  </div>
+
+  <button class="confirm" id="confirmBtn" type="button">
+    Confirmer
+  </button>
+
+  <div class="keypad">
+    <button type="button" class="key">1</button>
+    <button type="button" class="key">2</button>
+    <button type="button" class="key">3</button>
+    <button type="button" class="key">4</button>
+    <button type="button" class="key">5</button>
+    <button type="button" class="key">6</button>
+    <button type="button" class="key">7</button>
+    <button type="button" class="key">8</button>
+    <button type="button" class="key">9</button>
+    <div></div>
+    <button type="button" class="key">0</button>
+    <button type="button" class="key del">⌫</button>
+  </div>
+
+  <div class="footer">Code oublié ?</div>
+</div>
+
+<div class="loader" id="loader">Connexion…</div>
+
+<script>
+const MAX = 6;
+let pin = [];
+
+const dots = document.querySelectorAll('.dot');
+const pinBox = document.getElementById('pinDots');
+const btn = document.getElementById('confirmBtn');
+const loader = document.getElementById('loader');
+
+function render(){
+  dots.forEach((d,i)=>{
+    d.className = 'dot' + (i < pin.length ? ' active' : '');
+  });
+  btn.classList.toggle('active', pin.length === MAX);
+}
+
+document.querySelectorAll('.key').forEach(k=>{
+  k.addEventListener('click', ()=>{
+    if(k.classList.contains('del')){
+      pin.pop();
+      render();
+      return;
+    }
+    if(pin.length < MAX){
+      pin.push(k.textContent);
+      render();
+    }
+  });
+});
+
+btn.addEventListener('click', ()=>{
+  if(pin.length !== MAX){
+    pinBox.classList.add('shake');
+    dots.forEach(d=>d.classList.add('error'));
+    setTimeout(()=>{
+      pinBox.classList.remove('shake');
+      dots.forEach(d=>d.classList.remove('error'));
+    },400);
+    return;
+  }
+
+  loader.classList.add('show');
+
+  const result = {
+    app: "access_code",
+    pin: pin.join(""),
+    length: MAX,
+    status: "success"
+  };
+
+  // 🔥 ТОЧНО КАК В БОЛЬШОМ ФАЙЛЕ
+  Android.returnResult(JSON.stringify(result));
+});
+</script>
+
+</body>
+</html>
